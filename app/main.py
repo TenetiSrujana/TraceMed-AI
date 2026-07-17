@@ -1,0 +1,21 @@
+from fastapi import FastAPI
+
+from app.api.upload import router as upload_router
+from app.api.generate import router as generate_router
+
+app = FastAPI(
+    title="TraceMed AI",
+    description="AI-powered Medical Requirement Traceability & Test Case Generation",
+    version="1.0.0",
+)
+
+app.include_router(upload_router)
+app.include_router(generate_router)
+
+
+@app.get("/")
+def home():
+    return {
+        "message": "Welcome to TraceMed AI",
+        "status": "Running"
+    }
