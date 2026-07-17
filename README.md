@@ -178,6 +178,12 @@ Returns the application status.
 - CI/CD deployment
 
 ---
+## Known Limitations
+
+- AI-generated test cases require a valid Google Gemini API key.
+- If the API quota is exhausted, the generation endpoint completes successfully but no test cases are generated.
+  
+---
 
 ## 👩‍💻 Author
 
