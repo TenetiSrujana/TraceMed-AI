@@ -188,5 +188,3 @@ Returns the application status.
 ## 👩‍💻 Author
 
 **Teneti Srujana**
-
-GitHub: https://github.com/TenetiSrujana
