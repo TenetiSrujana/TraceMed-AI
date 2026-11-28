@@ -1,3 +1,4 @@
+import json
 import os
 
 from dotenv import load_dotenv
@@ -63,6 +64,52 @@ Return the response in Markdown using the following format.
             )
 
             return response.text
+
+        except Exception as e:
+            print(f"Gemini Error: {e}")
+            return None
+
+    def review_requirement(self, section_title, section_content, vague_terms):
+        """
+        Ask Gemini whether a requirement is testable and, if not,
+        to rewrite it with measurable values. Returns a dict.
+        """
+
+        prompt = f"""
+You are a Medical Device Requirements Reviewer.
+
+A requirement is TESTABLE only if a tester can clearly decide PASS or FAIL.
+Our rule checker flagged these words as possibly vague: {", ".join(vague_terms)}
+
+Section Title:
+{section_title}
+
+Requirement:
+{section_content}
+
+Return JSON only, in exactly this shape:
+{{
+  "testable": true or false,
+  "problems": ["short reason 1", "short reason 2"],
+  "suggested_rewrite": "the requirement rewritten with 'shall' and measurable values"
+}}
+
+Rules:
+- Keep each problem under 20 words.
+- Do not invent facts; where a number is missing, write a placeholder like [X seconds].
+- If the requirement is already testable, return an empty problems list and an empty suggested_rewrite.
+"""
+
+        try:
+            response = self.client.models.generate_content(
+                model=self.model,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json"
+                ),
+            )
+
+            return json.loads(response.text)
 
         except Exception as e:
             print(f"Gemini Error: {e}")

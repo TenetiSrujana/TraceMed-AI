@@ -1,7 +1,15 @@
+import json
+
 from fastapi import APIRouter, HTTPException
 
 from app.database.database import SessionLocal
-from app.database.models import Document, Section, GeneratedTestCase
+from app.database.models import (
+    Document,
+    Section,
+    GeneratedTestCase,
+    RequirementReview,
+)
+from app.services.vagueness import find_vague_terms
 
 router = APIRouter()
 
@@ -50,6 +58,13 @@ def get_sections(document_id: int):
                 .all()
             )
 
+            review = (
+                db.query(RequirementReview)
+                .filter(RequirementReview.section_id == sec.id)
+                .order_by(RequirementReview.id.desc())
+                .first()
+            )
+
             result.append({
                 "id": sec.id,
                 "title": sec.title,
@@ -60,6 +75,14 @@ def get_sections(document_id: int):
                     {"id": tc.id, "text": tc.test_case, "stale": tc.stale}
                     for tc in testcases
                 ],
+                # Free rule check, computed on the fly
+                "vague_terms": find_vague_terms(sec.content),
+                # AI review, if one has been run
+                "review": review and {
+                    "testable": review.testable,
+                    "problems": json.loads(review.problems or "[]"),
+                    "suggested_rewrite": review.suggested_rewrite,
+                },
             })
 
         return result

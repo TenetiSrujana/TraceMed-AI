@@ -5,6 +5,7 @@ import {
   uploadPdf,
   generateTestcases,
   compareVersions,
+  reviewRequirements,
 } from "./api";
 
 export default function App() {
@@ -66,6 +67,16 @@ export default function App() {
       await generateTestcases(selectedId, limit);
       setSections(await getSections(selectedId));
     });
+
+  const handleReview = () =>
+    run("Checking requirement quality...", async () => {
+      await reviewRequirements(selectedId, limit);
+      setSections(await getSections(selectedId));
+    });
+
+  // Quality summary for the selected document
+  const requirements = sections.filter((s) => s.content.trim());
+  const vagueCount = requirements.filter((s) => s.vague_terms.length).length;
 
   const handleCompare = () =>
     run("Comparing versions...", async () => {
@@ -155,10 +166,21 @@ export default function App() {
                   onChange={(e) => setLimit(e.target.value)}
                 />
               </label>
+              <button disabled={busy} onClick={handleReview}>
+                Check requirement quality
+              </button>
               <button disabled={busy} onClick={handleGenerate}>
                 Generate test cases
               </button>
             </div>
+
+            {requirements.length > 0 && (
+              <div className="quality">
+                <b>{vagueCount}</b> of {requirements.length} requirements use
+                vague wording and may not be testable.{" "}
+                {vagueCount > 0 && "Fix these before writing test cases."}
+              </div>
+            )}
 
             {sections.map((s) => (
               <SectionItem key={s.id} section={s} />
@@ -198,9 +220,52 @@ function SectionItem({ section }) {
         {section.testcases.some((t) => t.stale) && (
           <span className="pill deleted">stale</span>
         )}
+        {section.vague_terms.length > 0 && (
+          <span className="pill modified">⚠ vague</span>
+        )}
       </summary>
 
-      {section.content && <p className="content">{section.content}</p>}
+      {section.content && (
+        <p className="content">
+          <Highlight text={section.content} terms={section.vague_terms} />
+        </p>
+      )}
+
+      {section.vague_terms.length > 0 && (
+        <div className="review">
+          <div>
+            <b>Vague words:</b>{" "}
+            {section.vague_terms.map((v) => (
+              <span key={v.term} className="pill" title={v.category}>
+                {v.term} · {v.category}
+              </span>
+            ))}
+          </div>
+
+          {section.review ? (
+            <>
+              {section.review.problems.length > 0 && (
+                <ul>
+                  {section.review.problems.map((p) => <li key={p}>{p}</li>)}
+                </ul>
+              )}
+              {section.review.suggested_rewrite && (
+                <p className="rewrite">
+                  <b>Suggested testable version:</b>{" "}
+                  {section.review.suggested_rewrite}
+                </p>
+              )}
+              {section.review.testable && (
+                <p>AI review: testable as written.</p>
+              )}
+            </>
+          ) : (
+            <p className="meta">
+              Click "Check requirement quality" for an AI explanation and rewrite.
+            </p>
+          )}
+        </div>
+      )}
 
       {section.testcases.map((tc) => (
         <pre key={tc.id} className={tc.stale ? "testcase stale" : "testcase"}>
@@ -208,5 +273,17 @@ function SectionItem({ section }) {
         </pre>
       ))}
     </details>
+  );
+}
+
+// Wraps each vague word in a yellow highlight
+function Highlight({ text, terms }) {
+  if (!terms.length) return text;
+
+  const escaped = terms.map((t) => t.term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`\\b(${escaped.join("|")})\\b`, "gi");
+
+  return text.normalize("NFKC").split(pattern).map((part, i) =>
+    i % 2 === 1 ? <mark key={i}>{part}</mark> : part
   );
 }

@@ -1,6 +1,7 @@
 import hashlib
 import uuid
 import re
+import unicodedata
 
 
 def generate_hash(text: str) -> str:
@@ -21,6 +22,8 @@ def clean_text(text: str) -> str:
     """
     Clean extracted text.
     """
+    # Turn PDF ligatures like "ﬁ" back into normal letters ("fi")
+    text = unicodedata.normalize("NFKC", text)
     text = re.sub(r"\s+", " ", text)
     return text.strip()
 

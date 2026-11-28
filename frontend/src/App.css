@@ -81,3 +81,9 @@ label { max-width: 100%; }
   font-family: inherit;
 }
 .testcase.stale { border-left-color: #a12622; opacity: 0.6; }
+
+.quality { background: #fff8e6; border-radius: 6px; padding: 10px; margin-bottom: 12px; }
+.review { background: #fffbf0; border-left: 3px solid #d89b00; padding: 10px; margin: 8px 0; font-size: 0.9rem; }
+.review ul { margin: 8px 0; padding-left: 18px; }
+.rewrite { background: #e3f6e8; border-radius: 6px; padding: 8px; margin: 8px 0 0; }
+mark { background: #ffe27a; padding: 0 2px; border-radius: 3px; }

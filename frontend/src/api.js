@@ -23,3 +23,6 @@ export const generateTestcases = (id, limit) =>
 
 export const compareVersions = (oldId, newId) =>
   request(`/compare/${oldId}/${newId}`, { method: "POST" });
+
+export const reviewRequirements = (id, limit) =>
+  request(`/review/${id}?limit=${limit}`, { method: "POST" });

@@ -86,3 +86,26 @@ class GeneratedTestCase(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     stale = Column(Boolean, default=False)
+
+class RequirementReview(Base):
+    """AI review of one requirement: is it testable, and a better version."""
+
+    __tablename__ = "requirement_reviews"
+
+    id = Column(Integer, primary_key=True)
+
+    section_id = Column(
+        Integer,
+        ForeignKey("sections.id"),
+        nullable=False,
+    )
+
+    testable = Column(Boolean)
+
+    problems = Column(Text)          # JSON list of short reasons
+
+    suggested_rewrite = Column(Text)
+
+    llm_model = Column(String)
+
+    created_at = Column(DateTime, default=datetime.utcnow)
