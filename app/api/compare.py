@@ -1,9 +1,10 @@
 from fastapi import APIRouter, HTTPException
 
 from app.database.database import SessionLocal
-from app.database.models import Document, Section
+from app.database.models import Document, Section, GeneratedTestCase
 from app.services.versioning import VersionComparator
 from app.services.staleness import StalenessDetector
+from app.services.diff import word_diff
 
 router = APIRouter()
 
@@ -48,14 +49,32 @@ def compare_versions(old_document_id: int, new_document_id: int):
         ]
         stale_count = StalenessDetector(db).mark_stale(outdated)
 
+        # Carry test cases over to the new version:
+        # unchanged requirement -> test is still valid,
+        # changed requirement   -> test is copied but marked outdated.
+        old_by_id = {s.semantic_id: s for s in old_sections}
+        pairs = [(old_by_id[s.semantic_id], s, False) for s in result["unchanged"]]
+        pairs += [(old, new, True) for old, new in result["modified"]]
+        carried = carry_over_testcases(db, pairs)
+
         return {
             "old_document_id": old_document_id,
             "new_document_id": new_document_id,
             "added": [s.title for s in result["added"]],
             "deleted": [s.title for s in result["deleted"]],
             "modified": [new.title for _, new in result["modified"]],
+            # Word-by-word change report for every modified requirement
+            "changes": [
+                {
+                    "title": new.title,
+                    "page": new.page,
+                    "diff": word_diff(old.content, new.content),
+                }
+                for old, new in result["modified"]
+            ],
             "unchanged_count": len(result["unchanged"]),
             "testcases_marked_stale": stale_count,
+            "testcases_carried_over": carried,
             # Only these new-version sections need fresh test cases
             "sections_needing_testcases": [
                 s.id for s in result["added"]
@@ -64,3 +83,40 @@ def compare_versions(old_document_id: int, new_document_id: int):
 
     finally:
         db.close()
+
+
+def carry_over_testcases(db, pairs):
+    """
+    Copy test cases from old sections to their matching new sections.
+    Skips new sections that already have test cases, so comparing
+    twice does not create duplicates.
+    """
+
+    copied = 0
+
+    for old, new, outdated in pairs:
+        has_tests = (
+            db.query(GeneratedTestCase)
+            .filter(GeneratedTestCase.section_id == new.id)
+            .first()
+        )
+        if has_tests:
+            continue
+
+        tests = (
+            db.query(GeneratedTestCase)
+            .filter(GeneratedTestCase.section_id == old.id)
+            .all()
+        )
+
+        for tc in tests:
+            db.add(GeneratedTestCase(
+                section_id=new.id,
+                test_case=tc.test_case,
+                llm_model=tc.llm_model,
+                stale=outdated or tc.stale,
+            ))
+            copied += 1
+
+    db.commit()
+    return copied

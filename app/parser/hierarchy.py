@@ -93,9 +93,10 @@ class HierarchyBuilder:
         """
 
         for child in node["children"]:
-            child["content_hash"] = generate_hash(
-                child["title"] + "\n" + "\n".join(child["content"])
-            )
+            # Join all words with single spaces, so a line break that only
+            # moved in the PDF layout does not count as a change
+            text = child["title"] + " " + " ".join(child["content"])
+            child["content_hash"] = generate_hash(" ".join(text.split()))
             self._compute_hashes(child)
 
     def print_tree(self, node=None, indent=0):

@@ -39,7 +39,8 @@ Section Title:
 Requirement:
 {section_content}
 
-Return the response in Markdown using the following format.
+Return ONLY one test case in Markdown. Start directly with "## Test Case ID".
+No introduction, no closing remarks, no horizontal rules. Use this format:
 
 ## Test Case ID
 

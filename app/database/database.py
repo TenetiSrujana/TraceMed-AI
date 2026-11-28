@@ -1,7 +1,10 @@
+import os
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
-DATABASE_URL = "sqlite:///./tracemed.db"
+# Tests use a separate database by setting DATABASE_URL
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./tracemed.db")
 
 engine = create_engine(
     DATABASE_URL,
