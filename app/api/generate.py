@@ -59,7 +59,7 @@ def generate_testcases(document_id: int, limit: Optional[int] = None):
                     manager.save_testcase(
                         section.id,
                         testcase,
-                        "gemini-2.5-flash"
+                        llm.model
                     )
 
                     generated += 1

@@ -3,6 +3,8 @@ from fastapi import FastAPI
 from app.api.upload import router as upload_router
 from app.api.generate import router as generate_router
 from app.api.compare import router as compare_router
+from app.api.documents import router as documents_router
+from fastapi.middleware.cors import CORSMiddleware
 from app.database.database import Base, engine
 from app.database import models  # noqa: F401  (registers the tables)
 
@@ -18,6 +20,15 @@ app = FastAPI(
 app.include_router(upload_router)
 app.include_router(generate_router)
 app.include_router(compare_router)
+app.include_router(documents_router)
+
+# Let the React frontend (Vite dev server) call this API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/")

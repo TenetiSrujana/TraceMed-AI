@@ -2,6 +2,7 @@ import os
 
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 load_dotenv()
 
@@ -15,7 +16,14 @@ class LLMService:
         if not api_key:
             raise ValueError("GEMINI_API_KEY not found in .env file.")
 
-        self.client = genai.Client(api_key=api_key)
+        # 60 s timeout so a slow call fails cleanly instead of hanging
+        self.client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=60_000),
+        )
+
+        # Configurable, so a retired model only needs an .env change
+        self.model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
 
     def generate_testcases(self, section_title, section_content):
 
@@ -50,7 +58,7 @@ Return the response in Markdown using the following format.
 
         try:
             response = self.client.models.generate_content(
-                model="gemini-2.5-flash",
+                model=self.model,
                 contents=prompt,
             )
 
