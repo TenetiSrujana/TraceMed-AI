@@ -2,6 +2,12 @@ from fastapi import FastAPI
 
 from app.api.upload import router as upload_router
 from app.api.generate import router as generate_router
+from app.api.compare import router as compare_router
+from app.database.database import Base, engine
+from app.database import models  # noqa: F401  (registers the tables)
+
+# Create tables on startup so a fresh setup works
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="TraceMed AI",
@@ -11,6 +17,7 @@ app = FastAPI(
 
 app.include_router(upload_router)
 app.include_router(generate_router)
+app.include_router(compare_router)
 
 
 @app.get("/")
