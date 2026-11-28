@@ -1,5 +1,7 @@
 from typing import Dict, List
 
+from app.utils.helpers import generate_hash
+
 
 class HierarchyBuilder:
     """
@@ -59,8 +61,8 @@ class HierarchyBuilder:
                 "title": node["title"],
                 "page": node["page"],
                 "level": level,
-                "semantic_id": node["semantic_id"],
-                "content_hash": node["content_hash"],
+                "semantic_id": "",
+                "content_hash": "",
                 "children": [],
                 "content": []
             }
@@ -68,11 +70,33 @@ class HierarchyBuilder:
             while len(stack) > level:
                 stack.pop()
 
+            # Stable ID from the heading path (e.g. "4. alarms > 4.3 alarm
+            # thresholds"), so the same section gets the same ID in every
+            # version of the document.
+            path = [s["title"] for s in stack[1:]] + [node["title"]]
+            current["semantic_id"] = generate_hash(
+                " > ".join(t.lower() for t in path)
+            )
+
             stack[-1]["children"].append(current)
 
             stack.append(current)
 
+        self._compute_hashes(self.root)
+
         return self.root
+
+    def _compute_hashes(self, node):
+        """
+        Hash heading + body text once all paragraphs are attached,
+        so a change in the requirement text changes the hash.
+        """
+
+        for child in node["children"]:
+            child["content_hash"] = generate_hash(
+                child["title"] + "\n" + "\n".join(child["content"])
+            )
+            self._compute_hashes(child)
 
     def print_tree(self, node=None, indent=0):
         """

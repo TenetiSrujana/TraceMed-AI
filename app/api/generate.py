@@ -1,3 +1,5 @@
+from typing import Optional
+
 from fastapi import APIRouter, HTTPException
 import traceback
 
@@ -10,7 +12,7 @@ router = APIRouter()
 
 
 @router.post("/generate/{document_id}")
-def generate_testcases(document_id: int):
+def generate_testcases(document_id: int, limit: Optional[int] = None):
 
     db = SessionLocal()
 
@@ -37,7 +39,12 @@ def generate_testcases(document_id: int):
         manager = DatabaseManager()
 
         generated = 0
-        sections_to_process = sections[:3]
+
+        # Only sections with requirement text need test cases.
+        # `limit` is optional (useful on the free Gemini quota).
+        sections_to_process = [s for s in sections if s.content.strip()]
+        if limit:
+            sections_to_process = sections_to_process[:limit]
 
         for section in sections_to_process:
 
