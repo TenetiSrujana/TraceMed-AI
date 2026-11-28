@@ -1,3 +1,4 @@
+import os
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException
@@ -43,6 +44,13 @@ def generate_testcases(document_id: int, limit: Optional[int] = None):
         # Only sections with requirement text need test cases.
         # `limit` is optional (useful on the free Gemini quota).
         sections_to_process = [s for s in sections if s.content.strip()]
+
+        # On the public demo, MAX_SECTIONS caps each request so visitors
+        # cannot use up the Gemini quota.
+        max_sections = os.getenv("MAX_SECTIONS")
+        if max_sections:
+            limit = min(limit or int(max_sections), int(max_sections))
+
         if limit:
             sections_to_process = sections_to_process[:limit]
 

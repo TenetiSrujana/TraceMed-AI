@@ -1,3 +1,5 @@
+import os
+
 from fastapi import FastAPI
 
 from app.api.upload import router as upload_router
@@ -22,10 +24,15 @@ app.include_router(generate_router)
 app.include_router(compare_router)
 app.include_router(documents_router)
 
-# Let the React frontend (Vite dev server) call this API
+# Let the React frontend call this API.
+# FRONTEND_URL is set on the server to the deployed frontend's address.
+allowed_origins = ["http://localhost:5173"]
+if os.getenv("FRONTEND_URL"):
+    allowed_origins.append(os.getenv("FRONTEND_URL").rstrip("/"))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=allowed_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )

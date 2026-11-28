@@ -1,0 +1,30 @@
+# Render Blueprint: deploys the FastAPI backend and the React frontend.
+# Render dashboard -> New -> Blueprint -> pick this repo.
+services:
+  - type: web
+    name: tracemed-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GEMINI_API_KEY
+        sync: false          # you type this in the dashboard (never commit it)
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: MAX_SECTIONS
+        value: "3"           # protects your Gemini quota on the public demo
+      - key: FRONTEND_URL
+        sync: false          # e.g. https://tracemed-ui.onrender.com
+
+  - type: web
+    name: tracemed-ui
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false          # e.g. https://tracemed-api.onrender.com
